@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anti XGIL</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#1a1d27;--bg3:#242834;--bg4:#2e3345;
+  --text:#e1e4ed;--text2:#9da3b4;--text3:#6b7280;
+  --green:#10b981;--green2:#065f46;--green3:#d1fae5;
+  --red:#ef4444;--red2:#7f1d1d;--red3:#fecaca;
+  --blue:#3b82f6;--blue2:#1e3a5f;
+  --yellow:#f59e0b;--yellow2:#78350f;
+  --purple:#8b5cf6;
+  --border:#2e3345;--border2:#3d4455;
+  --radius:8px;--radius2:12px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+button{cursor:pointer;font-family:inherit;border:none;background:none;color:inherit}
+
+/* Layout */
+.container{max-width:1400px;margin:0 auto;padding:0 16px}
+header{background:var(--bg2);border-bottom:1px solid var(--border);padding:12px 0;position:sticky;top:0;z-index:100}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:1.25rem;font-weight:700;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo span{color:var(--green)}
+.header-actions{display:flex;align-items:center;gap:8px}
+.btn{padding:8px 16px;border-radius:var(--radius);font-size:.875rem;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--green);color:#fff}
+.btn-primary:hover{background:#0ea472}
+.btn-outline{border:1px solid var(--border2);color:var(--text2)}
+.btn-outline:hover{border-color:var(--text2);color:var(--text)}
+.btn-icon{padding:8px;border-radius:var(--radius);color:var(--text2);font-size:1.1rem}
+.btn-icon:hover{background:var(--bg3);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:.8rem}
+
+/* Sport Tabs */
+.controls{padding:16px 0;display:flex;flex-direction:column;gap:12px}
+.sport-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.sport-tab{padding:8px 20px;border-radius:var(--radius);font-weight:600;font-size:.875rem;background:var(--bg3);color:var(--text2);transition:all .15s}
+.sport-tab:hover{background:var(--bg4);color:var(--text)}
+.sport-tab.active{background:var(--green);color:#fff}
+.market-toggles{display:flex;gap:6px;flex-wrap:wrap}
+.market-btn{padding:6px 14px;border-radius:var(--radius);font-size:.8rem;font-weight:500;background:var(--bg3);color:var(--text2);transition:all .15s}
+.market-btn:hover{background:var(--bg4);color:var(--text)}
+.market-btn.active{background:var(--blue);color:#fff}
+
+/* Value Bets Panel */
+.value-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);margin-bottom:20px;overflow:hidden}
+.value-panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);cursor:pointer}
+.value-panel-header h2{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.value-badge{background:var(--green);color:#fff;font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:700}
+.value-panel-body{padding:0}
+.value-table{width:100%;border-collapse:collapse;font-size:.825rem}
+.value-table th{text-align:left;padding:10px 14px;background:var(--bg3);color:var(--text2);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.value-table td{padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.value-table tr:last-child td{border-bottom:none}
+.value-table tr:hover td{background:var(--bg3)}
+.edge-positive{color:var(--green);font-weight:600}
+.edge-high{color:var(--yellow);font-weight:700}
+
+/* Odds Table */
+.odds-section{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);overflow:hidden;margin-bottom:20px}
+.odds-section-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.odds-section-header h2{font-size:1rem;font-weight:600}
+.table-wrap{overflow-x:auto}
+.odds-table{width:100%;border-collapse:collapse;font-size:.825rem;min-width:600px}
+.odds-table th{text-align:center;padding:10px 12px;background:var(--bg3);color:var(--text2);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.odds-table th:first-child{text-align:left;min-width:200px}
+.odds-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:center;font-variant-numeric:tabular-nums}
+.odds-table td:first-child{text-align:left;font-weight:500}
+.odds-table tr:hover td{background:rgba(255,255,255,.02)}
+.game-row{cursor:pointer}
+.game-matchup{display:flex;flex-direction:column;gap:2px}
+.game-matchup .team{font-weight:500}
+.game-matchup .time{font-size:.7rem;color:var(--text3)}
+.odds-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.odds-val{padding:3px 8px;border-radius:4px;font-weight:600;font-size:.825rem;min-width:60px;text-align:center}
+.odds-best{background:var(--green2);color:var(--green3)}
+.odds-worst{background:var(--red2);color:var(--red3)}
+.spread-num{font-size:.7rem;color:var(--text3)}
+
+/* Detail Row */
+.detail-row{display:none}
+.detail-row.open{display:table-row}
+.detail-row td{padding:16px;background:var(--bg3);border-bottom:2px solid var(--border)}
+.detail-content{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.detail-block h4{font-size:.75rem;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.detail-block table{width:100%;font-size:.8rem}
+.detail-block table td{padding:4px 8px;border:none;text-align:left}
+
+/* Calculators */
+.calculators{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:20px}
+.calc-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:18px}
+.calc-card h3{font-size:.9rem;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.calc-card h3 .icon{font-size:1.1rem}
+.calc-field{margin-bottom:10px}
+.calc-field label{display:block;font-size:.75rem;color:var(--text2);margin-bottom:4px;font-weight:500}
+.calc-field input,.calc-field select{width:100%;padding:8px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:.85rem;outline:none;transition:border .15s}
+.calc-field input:focus,.calc-field select:focus{border-color:var(--blue)}
+.calc-result{margin-top:12px;padding:10px;background:var(--bg);border-radius:var(--radius);font-size:.85rem}
+.calc-result .label{color:var(--text3);font-size:.75rem}
+.calc-result .value{font-size:1.1rem;font-weight:700;color:var(--green)}
+.calc-result .value.negative{color:var(--red)}
+.calc-row{display:flex;gap:10px}
+.calc-row .calc-field{flex:1}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);padding:28px;max-width:460px;width:100%}
+.modal h2{font-size:1.15rem;margin-bottom:6px}
+.modal p{color:var(--text2);font-size:.875rem;margin-bottom:18px}
+.modal input{width:100%;padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:.9rem;margin-bottom:14px}
+.modal input:focus{outline:none;border-color:var(--blue)}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+
+/* Spinner */
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-overlay{display:none;align-items:center;justify-content:center;padding:60px;flex-direction:column;gap:12px;color:var(--text2)}
+.loading-overlay.active{display:flex}
+
+/* Footer */
+footer{padding:16px 0;text-align:center;font-size:.75rem;color:var(--text3);border-top:1px solid var(--border);margin-top:20px}
+.quota{display:inline-flex;align-items:center;gap:6px}
+.quota-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.quota-dot.warn{background:var(--yellow)}
+.quota-dot.danger{background:var(--red)}
+
+/* Empty / Error */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text3)}
+.empty-state .icon{font-size:2rem;margin-bottom:10px}
+.error-msg{background:var(--red2);color:var(--red3);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;font-size:.85rem}
+
+/* Prop Table */
+.prop-table{width:100%;border-collapse:collapse;font-size:.825rem;min-width:600px}
+.prop-table th{text-align:center;padding:10px 12px;background:var(--bg3);color:var(--text2);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.prop-table th:first-child{text-align:left;min-width:180px}
+.prop-table td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:center;font-variant-numeric:tabular-nums}
+.prop-table td:first-child{text-align:left;font-weight:500}
+.prop-table tr:hover td{background:rgba(255,255,255,.02)}
+.prop-player{font-weight:600;color:var(--text)}
+.prop-line{font-size:.75rem;color:var(--text3);margin-top:2px}
+.prop-odds-cell{display:flex;flex-direction:column;align-items:center;gap:2px}
+.prop-odds-val{padding:3px 8px;border-radius:4px;font-weight:600;font-size:.825rem;min-width:55px;text-align:center}
+.prop-best{background:var(--green2);color:var(--green3)}
+.prop-worst{background:var(--red2);color:var(--red3)}
+
+/* Chat Panel */
+.chat-panel{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius2);margin-bottom:20px;overflow:hidden}
+.chat-panel-header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);cursor:pointer}
+.chat-panel-header h2{font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.chat-panel-body{display:flex;flex-direction:column;height:400px}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.chat-msg{max-width:85%;padding:10px 14px;border-radius:var(--radius2);font-size:.875rem;line-height:1.5;word-wrap:break-word;white-space:pre-wrap}
+.chat-msg.user{align-self:flex-end;background:var(--blue2);color:var(--text);border-bottom-right-radius:4px}
+.chat-msg.assistant{align-self:flex-start;background:var(--bg3);color:var(--text);border-bottom-left-radius:4px}
+.chat-msg.system{align-self:center;background:transparent;color:var(--text3);font-size:.8rem;font-style:italic;text-align:center;padding:6px}
+.chat-input-bar{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:var(--bg)}
+.chat-input-bar input{flex:1;padding:10px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-size:.875rem;outline:none}
+.chat-input-bar input:focus{border-color:var(--blue)}
+.chat-input-bar button{padding:10px 20px;border-radius:var(--radius);background:var(--blue);color:#fff;font-weight:600;font-size:.875rem;transition:background .15s}
+.chat-input-bar button:hover{background:#2563eb}
+.chat-input-bar button:disabled{opacity:.5;cursor:not-allowed}
+.chat-typing{align-self:flex-start;color:var(--text3);font-size:.8rem;font-style:italic;padding:4px 14px}
+
+/* Responsive */
+@media(max-width:768px){
+  .header-inner{flex-direction:column;align-items:stretch}
+  .header-actions{justify-content:flex-end}
+  .calculators{grid-template-columns:1fr}
+  .value-table,.odds-table{font-size:.75rem}
+  .value-table th,.value-table td,.odds-table th,.odds-table td{padding:8px 6px}
+  .odds-val{min-width:50px;font-size:.75rem;padding:2px 4px}
+}
+
+/* Section toggle */
+.section-toggle{display:flex;align-items:center;gap:6px;color:var(--text2);font-size:.85rem;padding:8px 0;cursor:pointer;user-select:none}
+.section-toggle:hover{color:var(--text)}
+.section-toggle .arrow{transition:transform .2s;font-size:.7rem}
+.section-toggle .arrow.open{transform:rotate(90deg)}
+
+/* Tabs area */
+.controls-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.auto-refresh{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text2)}
+.auto-refresh input[type=checkbox]{accent-color:var(--green)}
+</style>
+</head>
+<body>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <h2>Settings</h2>
+    <p>Get an Odds API key at <a href="https://the-odds-api.com" target="_blank" rel="noopener">the-odds-api.com</a> (500 requests/month)</p>
+    <label style="font-size:.8rem;color:var(--text2);font-weight:500;display:block;margin-bottom:4px">Odds API Key</label>
+    <input type="text" id="apiKeyInput" placeholder="Paste your Odds API key here..." spellcheck="false" autocomplete="off">
+    <label style="font-size:.8rem;color:var(--text2);font-weight:500;display:block;margin-bottom:4px">OpenAI API Key <span style="font-weight:400;color:var(--text3)">(for AI Advisor)</span></label>
+    <input type="text" id="openaiKeyInput" placeholder="sk-... (optional)" spellcheck="false" autocomplete="off">
+    <div id="apiKeyError" class="error-msg" style="display:none"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="saveApiKey">Save Keys</button>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div class="container header-inner">
+    <div class="logo"><span>&#9889;</span> Anti<span>XGIL</span></div>
+    <div class="header-actions">
+      <button class="btn btn-outline btn-sm" id="refreshBtn" title="Refresh odds">&#8635; Refresh</button>
+      <label class="auto-refresh">
+        <input type="checkbox" id="autoRefresh"> Auto (5m)
+      </label>
+      <button class="btn-icon" id="settingsBtn" title="Settings">&#9881;</button>
+    </div>
+  </div>
+</header>
+
+<main class="container" style="padding-top:16px">
+
+  <!-- Controls -->
+  <div class="controls">
+    <div class="controls-row">
+      <div class="sport-tabs" id="sportTabs">
+        <button class="sport-tab active" data-sport="basketball_nba">NBA</button>
+        <button class="sport-tab" data-sport="americanfootball_nfl">NFL</button>
+        <button class="sport-tab" data-sport="baseball_mlb">MLB</button>
+        <button class="sport-tab" data-sport="icehockey_nhl">NHL</button>
+        <button class="sport-tab" data-sport="sb_props">SB Props</button>
+      </div>
+      <div class="market-toggles" id="marketToggles">
+        <button class="market-btn active" data-market="h2h">Moneyline</button>
+        <button class="market-btn" data-market="spreads">Spreads</button>
+        <button class="market-btn" data-market="totals">Totals</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error display -->
+  <div id="errorDisplay" class="error-msg" style="display:none"></div>
+
+  <!-- Value Bets Panel -->
+  <div class="value-panel" id="valuePanel" style="display:none">
+    <div class="value-panel-header" id="valuePanelToggle">
+      <h2>&#128176; Value Bets <span class="value-badge" id="valueBadge">0</span></h2>
+      <span class="arrow open" style="font-size:.8rem">&#9654;</span>
+    </div>
+    <div class="value-panel-body" id="valuePanelBody">
+      <div class="table-wrap">
+        <table class="value-table">
+          <thead>
+            <tr>
+              <th>Game</th>
+              <th>Pick</th>
+              <th>Book</th>
+              <th>Odds</th>
+              <th>Implied Prob</th>
+              <th>Consensus</th>
+              <th>Edge</th>
+              <th>EV / $100</th>
+            </tr>
+          </thead>
+          <tbody id="valueBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-overlay" id="loading">
+    <div class="spinner"></div>
+    <span>Fetching live odds...</span>
+  </div>
+
+  <!-- Odds Table -->
+  <div class="odds-section" id="oddsSection" style="display:none">
+    <div class="odds-section-header">
+      <h2 id="oddsTitle">Odds Comparison</h2>
+      <span id="gameCount" style="font-size:.8rem;color:var(--text3)"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="odds-table" id="oddsTable">
+        <thead id="oddsHead"></thead>
+        <tbody id="oddsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" id="emptyState" style="display:none">
+    <div class="icon">&#128202;</div>
+    <p>No games found for this sport/market. Try another selection or refresh.</p>
+  </div>
+
+  <!-- Calculators -->
+  <div class="section-toggle" id="calcToggle">
+    <span class="arrow open" style="font-size:.7rem">&#9654;</span>
+    <span>Calculators</span>
+  </div>
+  <div class="calculators" id="calcSection">
+
+    <!-- Odds Converter -->
+    <div class="calc-card">
+      <h3><span class="icon">&#128260;</span> Odds Converter</h3>
+      <div class="calc-field">
+        <label>American Odds</label>
+        <input type="number" id="convAmerican" placeholder="-110">
+      </div>
+      <div class="calc-row">
+        <div class="calc-field">
+          <label>Decimal</label>
+          <input type="text" id="convDecimal" readonly>
+        </div>
+        <div class="calc-field">
+          <label>Fractional</label>
+          <input type="text" id="convFractional" readonly>
+        </div>
+      </div>
+      <div class="calc-result">
+        <div class="label">Implied Probability</div>
+        <div class="value" id="convProb">—</div>
+      </div>
+    </div>
+
+    <!-- EV Calculator -->
+    <div class="calc-card">
+      <h3><span class="icon">&#128200;</span> Expected Value Calculator</h3>
+      <div class="calc-field">
+        <label>American Odds</label>
+        <input type="number" id="evOdds" placeholder="-110">
+      </div>
+      <div class="calc-field">
+        <label>Your Estimated Win Probability (%)</label>
+        <input type="number" id="evProb" placeholder="55" min="0" max="100" step="0.1">
+      </div>
+      <div class="calc-result">
+        <div class="label">Expected Value per $100 bet</div>
+        <div class="value" id="evResult">—</div>
+      </div>
+    </div>
+
+    <!-- Kelly Criterion -->
+    <div class="calc-card">
+      <h3><span class="icon">&#127919;</span> Kelly Criterion</h3>
+      <div class="calc-field">
+        <label>American Odds</label>
+        <input type="number" id="kellyOdds" placeholder="-110">
+      </div>
+      <div class="calc-field">
+        <label>Your Estimated Win Probability (%)</label>
+        <input type="number" id="kellyProb" placeholder="55" min="0" max="100" step="0.1">
+      </div>
+      <div class="calc-result">
+        <div class="label">Recommended Bankroll Stake</div>
+        <div class="value" id="kellyResult">—</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- AI Advisor Panel -->
+  <div class="section-toggle" id="chatToggle">
+    <span class="arrow" style="font-size:.7rem">&#9654;</span>
+    <span>&#129302; AI Advisor (ChatGPT)</span>
+  </div>
+  <div class="chat-panel" id="chatPanel" style="display:none">
+    <div class="chat-panel-body">
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-msg system">Ask me about prop bets, odds analysis, or betting strategy. Responses are for entertainment and educational purposes only.</div>
+      </div>
+      <div class="chat-input-bar">
+        <input type="text" id="chatInput" placeholder="Ask about props, odds, or strategy..." spellcheck="false" autocomplete="off">
+        <button id="chatSend">Send</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    <div class="quota">
+      <span class="quota-dot" id="quotaDot"></span>
+      <span id="quotaText">API Requests Remaining: —</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function() {
+  'use strict';
+
+  // ── State ──
+  const state = {
+    apiKey: localStorage.getItem('oddsApiKey') || '',
+    openaiKey: localStorage.getItem('openaiApiKey') || '',
+    sport: 'basketball_nba',
+    market: 'h2h',
+    propMarket: 'player_anytime_td',
+    data: null,
+    propData: null,
+    remaining: null,
+    autoRefreshId: null,
+    valuePanelOpen: true,
+    calcOpen: true,
+    chatOpen: false,
+    chatHistory: []
+  };
+
+  const SPORT_LABELS = {
+    basketball_nba: 'NBA',
+    americanfootball_nfl: 'NFL',
+    baseball_mlb: 'MLB',
+    icehockey_nhl: 'NHL',
+    sb_props: 'SB Props'
+  };
+
+  const PROP_MARKETS = {
+    player_anytime_td: 'Anytime TD',
+    player_pass_yds: 'Pass Yards',
+    player_rush_yds: 'Rush Yards',
+    player_reception_yds: 'Rec Yards',
+    player_receptions: 'Receptions',
+    player_pass_tds: 'Pass TDs'
+  };
+
+  const YES_NO_MARKETS = new Set(['player_anytime_td']);
+
+  const EDGE_THRESHOLD = 2; // percent
+
+  // ── DOM refs ──
+  const $ = id => document.getElementById(id);
+  const apiModal = $('apiModal');
+  const apiKeyInput = $('apiKeyInput');
+  const openaiKeyInput = $('openaiKeyInput');
+  const apiKeyError = $('apiKeyError');
+  const saveApiKeyBtn = $('saveApiKey');
+  const settingsBtn = $('settingsBtn');
+  const refreshBtn = $('refreshBtn');
+  const autoRefreshCb = $('autoRefresh');
+  const sportTabs = $('sportTabs');
+  const marketToggles = $('marketToggles');
+  const valuePanel = $('valuePanel');
+  const valuePanelToggle = $('valuePanelToggle');
+  const valuePanelBody = $('valuePanelBody');
+  const valueBadge = $('valueBadge');
+  const valueBody = $('valueBody');
+  const loadingEl = $('loading');
+  const oddsSection = $('oddsSection');
+  const oddsTitle = $('oddsTitle');
+  const gameCount = $('gameCount');
+  const oddsHead = $('oddsHead');
+  const oddsBody = $('oddsBody');
+  const emptyState = $('emptyState');
+  const errorDisplay = $('errorDisplay');
+  const quotaDot = $('quotaDot');
+  const quotaText = $('quotaText');
+  const calcToggle = $('calcToggle');
+  const calcSection = $('calcSection');
+  const chatToggle = $('chatToggle');
+  const chatPanel = $('chatPanel');
+  const chatMessages = $('chatMessages');
+  const chatInput = $('chatInput');
+  const chatSend = $('chatSend');
+
+  // ── Init ──
+  function init() {
+    if (!state.apiKey) {
+      showModal();
+    } else {
+      fetchOdds();
+    }
+    bindEvents();
+  }
+
+  // ── Modal ──
+  function showModal() {
+    apiKeyInput.value = state.apiKey;
+    openaiKeyInput.value = state.openaiKey;
+    apiKeyError.style.display = 'none';
+    apiModal.classList.add('open');
+    setTimeout(() => apiKeyInput.focus(), 100);
+  }
+  function hideModal() {
+    apiModal.classList.remove('open');
+  }
+
+  // ── Market toggle rendering ──
+  function updateMarketButtons() {
+    if (state.sport === 'sb_props') {
+      marketToggles.innerHTML = Object.entries(PROP_MARKETS).map(([key, label]) =>
+        `<button class="market-btn${key === state.propMarket ? ' active' : ''}" data-market="${key}">${label}</button>`
+      ).join('');
+    } else {
+      const stdMarkets = [['h2h','Moneyline'],['spreads','Spreads'],['totals','Totals']];
+      marketToggles.innerHTML = stdMarkets.map(([key, label]) =>
+        `<button class="market-btn${key === state.market ? ' active' : ''}" data-market="${key}">${label}</button>`
+      ).join('');
+    }
+  }
+
+  // ── Events ──
+  function bindEvents() {
+    saveApiKeyBtn.addEventListener('click', () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        apiKeyError.textContent = 'Please enter a valid Odds API key.';
+        apiKeyError.style.display = 'block';
+        return;
+      }
+      state.apiKey = key;
+      localStorage.setItem('oddsApiKey', key);
+      const oaiKey = openaiKeyInput.value.trim();
+      state.openaiKey = oaiKey;
+      if (oaiKey) localStorage.setItem('openaiApiKey', oaiKey);
+      else localStorage.removeItem('openaiApiKey');
+      hideModal();
+      fetchOdds();
+    });
+
+    apiKeyInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') saveApiKeyBtn.click();
+    });
+    openaiKeyInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') saveApiKeyBtn.click();
+    });
+
+    settingsBtn.addEventListener('click', showModal);
+
+    refreshBtn.addEventListener('click', () => fetchOdds());
+
+    autoRefreshCb.addEventListener('change', () => {
+      if (autoRefreshCb.checked) {
+        state.autoRefreshId = setInterval(() => fetchOdds(), 5 * 60 * 1000);
+      } else {
+        clearInterval(state.autoRefreshId);
+        state.autoRefreshId = null;
+      }
+    });
+
+    sportTabs.addEventListener('click', e => {
+      const tab = e.target.closest('.sport-tab');
+      if (!tab) return;
+      sportTabs.querySelectorAll('.sport-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      state.sport = tab.dataset.sport;
+      if (state.sport === 'sb_props') {
+        state.propMarket = 'player_anytime_td';
+      } else {
+        state.market = 'h2h';
+      }
+      updateMarketButtons();
+      fetchOdds();
+    });
+
+    marketToggles.addEventListener('click', e => {
+      const btn = e.target.closest('.market-btn');
+      if (!btn) return;
+      marketToggles.querySelectorAll('.market-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (state.sport === 'sb_props') {
+        state.propMarket = btn.dataset.market;
+        fetchProps();
+      } else {
+        state.market = btn.dataset.market;
+        render();
+      }
+    });
+
+    valuePanelToggle.addEventListener('click', () => {
+      state.valuePanelOpen = !state.valuePanelOpen;
+      valuePanelBody.style.display = state.valuePanelOpen ? '' : 'none';
+      valuePanelToggle.querySelector('.arrow').classList.toggle('open', state.valuePanelOpen);
+    });
+
+    calcToggle.addEventListener('click', () => {
+      state.calcOpen = !state.calcOpen;
+      calcSection.style.display = state.calcOpen ? '' : 'none';
+      calcToggle.querySelector('.arrow').classList.toggle('open', state.calcOpen);
+    });
+
+    chatToggle.addEventListener('click', () => {
+      state.chatOpen = !state.chatOpen;
+      chatPanel.style.display = state.chatOpen ? '' : 'none';
+      chatToggle.querySelector('.arrow').classList.toggle('open', state.chatOpen);
+    });
+
+    chatSend.addEventListener('click', sendChat);
+    chatInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+    });
+
+    // Calculators
+    $('convAmerican').addEventListener('input', updateConverter);
+    $('evOdds').addEventListener('input', updateEV);
+    $('evProb').addEventListener('input', updateEV);
+    $('kellyOdds').addEventListener('input', updateKelly);
+    $('kellyProb').addEventListener('input', updateKelly);
+  }
+
+  // ── API Fetch ──
+  async function fetchOdds() {
+    if (!state.apiKey) { showModal(); return; }
+
+    if (state.sport === 'sb_props') {
+      return fetchProps();
+    }
+
+    showLoading(true);
+    showError('');
+
+    const url = `https://api.the-odds-api.com/v4/sports/${state.sport}/odds?apiKey=${encodeURIComponent(state.apiKey)}&regions=us&markets=h2h,spreads,totals&oddsFormat=american`;
+
+    try {
+      const resp = await fetch(url);
+      const remaining = resp.headers.get('x-requests-remaining');
+      if (remaining !== null) {
+        state.remaining = parseInt(remaining, 10);
+        updateQuota();
+      }
+
+      if (!resp.ok) {
+        const body = await resp.json().catch(() => ({}));
+        if (resp.status === 401) {
+          showError('Invalid API key. Please check your key and try again.');
+          showModal();
+        } else if (resp.status === 429) {
+          showError('API quota exceeded. You have used all your monthly requests.');
+        } else {
+          showError(body.message || `API error: ${resp.status}`);
+        }
+        showLoading(false);
+        return;
+      }
+
+      state.data = await resp.json();
+      showLoading(false);
+      render();
+    } catch (err) {
+      showLoading(false);
+      showError('Network error: ' + err.message);
+    }
+  }
+
+  // ── Props Fetch (2-step) ──
+  async function fetchProps() {
+    if (!state.apiKey) { showModal(); return; }
+
+    showLoading(true);
+    showError('');
+
+    try {
+      // Step 1: Get NFL events to find the Super Bowl
+      const eventsUrl = `https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events?apiKey=${encodeURIComponent(state.apiKey)}`;
+      const evResp = await fetch(eventsUrl);
+      handleQuota(evResp);
+
+      if (!evResp.ok) {
+        handleApiError(evResp);
+        showLoading(false);
+        return;
+      }
+
+      const events = await evResp.json();
+      // Find the Super Bowl event (look for it — could be the championship / last game)
+      let sbEvent = events.find(e =>
+        (e.home_team && e.away_team) &&
+        (e.sport_title || '').toLowerCase().includes('super bowl')
+      );
+      // Fallback: just use the first event if none found with "super bowl" in title
+      if (!sbEvent && events.length > 0) {
+        sbEvent = events[0];
+      }
+
+      if (!sbEvent) {
+        showLoading(false);
+        showError('No Super Bowl event found. The game may not be available yet.');
+        emptyState.style.display = '';
+        return;
+      }
+
+      // Step 2: Fetch prop odds for the event
+      const propUrl = `https://api.the-odds-api.com/v4/sports/americanfootball_nfl/events/${sbEvent.id}/odds?apiKey=${encodeURIComponent(state.apiKey)}&regions=us&markets=${state.propMarket}&oddsFormat=american`;
+      const propResp = await fetch(propUrl);
+      handleQuota(propResp);
+
+      if (!propResp.ok) {
+        handleApiError(propResp);
+        showLoading(false);
+        return;
+      }
+
+      const propResult = await propResp.json();
+      state.propData = propResult;
+      showLoading(false);
+      renderProps(sbEvent);
+    } catch (err) {
+      showLoading(false);
+      showError('Network error: ' + err.message);
+    }
+  }
+
+  function handleQuota(resp) {
+    const remaining = resp.headers.get('x-requests-remaining');
+    if (remaining !== null) {
+      state.remaining = parseInt(remaining, 10);
+      updateQuota();
+    }
+  }
+
+  async function handleApiError(resp) {
+    const body = await resp.json().catch(() => ({}));
+    if (resp.status === 401) {
+      showError('Invalid API key. Please check your key and try again.');
+      showModal();
+    } else if (resp.status === 429) {
+      showError('API quota exceeded. You have used all your monthly requests.');
+    } else {
+      showError(body.message || `API error: ${resp.status}`);
+    }
+  }
+
+  // ── Render Props ──
+  function renderProps(sbEvent) {
+    const data = state.propData;
+    if (!data || !data.bookmakers || data.bookmakers.length === 0) {
+      oddsSection.style.display = 'none';
+      valuePanel.style.display = 'none';
+      emptyState.style.display = '';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    valuePanel.style.display = 'none';
+
+    const marketKey = state.propMarket;
+    const isYesNo = YES_NO_MARKETS.has(marketKey);
+    const marketLabel = PROP_MARKETS[marketKey] || marketKey;
+
+    // Collect all books and build player data
+    const books = [];
+    const playerMap = {}; // playerName -> { bookName -> { over, under, yes, point } }
+
+    data.bookmakers.forEach(bk => {
+      const bookName = bk.title;
+      books.push(bookName);
+      const mkt = bk.markets.find(m => m.key === marketKey);
+      if (!mkt) return;
+
+      mkt.outcomes.forEach(oc => {
+        const player = oc.description || oc.name;
+        if (!playerMap[player]) playerMap[player] = {};
+        if (!playerMap[player][bookName]) playerMap[player][bookName] = {};
+
+        if (isYesNo) {
+          if (oc.name === 'Yes') {
+            playerMap[player][bookName].yes = oc.price;
+          }
+        } else {
+          if (oc.name === 'Over') {
+            playerMap[player][bookName].over = oc.price;
+            playerMap[player][bookName].point = oc.point;
+          } else if (oc.name === 'Under') {
+            playerMap[player][bookName].under = oc.price;
+            playerMap[player][bookName].point = oc.point;
+          }
+        }
+      });
+    });
+
+    const uniqueBooks = [...new Set(books)].sort();
+    const players = Object.keys(playerMap).sort();
+
+    if (players.length === 0) {
+      oddsSection.style.display = 'none';
+      emptyState.style.display = '';
+      return;
+    }
+
+    // Title
+    const matchup = `${data.away_team || sbEvent.away_team} vs ${data.home_team || sbEvent.home_team}`;
+    oddsTitle.textContent = `Super Bowl ${marketLabel} — ${matchup}`;
+    gameCount.textContent = `${players.length} player${players.length !== 1 ? 's' : ''}`;
+
+    // Build header
+    if (isYesNo) {
+      oddsHead.innerHTML = `<tr><th>Player</th>${uniqueBooks.map(b => `<th>${esc(b)}</th>`).join('')}</tr>`;
+    } else {
+      oddsHead.innerHTML = `<tr><th>Player</th>${uniqueBooks.map(b => `<th>${esc(b)}</th>`).join('')}</tr>`;
+    }
+
+    // Find best/worst per player
+    let rows = '';
+    players.forEach(player => {
+      const bookData = playerMap[player];
+
+      if (isYesNo) {
+        // Find best/worst Yes odds
+        let bestDec = -Infinity, worstDec = Infinity, bestBook = '', worstBook = '';
+        let count = 0;
+        uniqueBooks.forEach(b => {
+          const d = bookData[b];
+          if (!d || d.yes == null) return;
+          count++;
+          const dec = americanToDecimal(d.yes);
+          if (dec > bestDec) { bestDec = dec; bestBook = b; }
+          if (dec < worstDec) { worstDec = dec; worstBook = b; }
+        });
+        if (count <= 1) { bestBook = ''; worstBook = ''; }
+
+        const cells = uniqueBooks.map(b => {
+          const d = bookData[b];
+          if (!d || d.yes == null) return '<td><span class="prop-odds-val" style="color:var(--text3)">—</span></td>';
+          let cls = '';
+          if (b === bestBook) cls = 'prop-best';
+          else if (b === worstBook) cls = 'prop-worst';
+          return `<td><span class="prop-odds-val ${cls}">${formatAmerican(d.yes)}</span></td>`;
+        });
+
+        rows += `<tr><td><span class="prop-player">${esc(player)}</span></td>${cells.join('')}</tr>`;
+      } else {
+        // Over/Under — find best/worst for over
+        let bestOverDec = -Infinity, worstOverDec = Infinity, bestOverBook = '', worstOverBook = '';
+        let bestUnderDec = -Infinity, worstUnderDec = Infinity, bestUnderBook = '', worstUnderBook = '';
+        let overCount = 0, underCount = 0;
+        let samplePoint = null;
+        uniqueBooks.forEach(b => {
+          const d = bookData[b];
+          if (!d) return;
+          if (d.point != null) samplePoint = d.point;
+          if (d.over != null) {
+            overCount++;
+            const dec = americanToDecimal(d.over);
+            if (dec > bestOverDec) { bestOverDec = dec; bestOverBook = b; }
+            if (dec < worstOverDec) { worstOverDec = dec; worstOverBook = b; }
+          }
+          if (d.under != null) {
+            underCount++;
+            const dec = americanToDecimal(d.under);
+            if (dec > bestUnderDec) { bestUnderDec = dec; bestUnderBook = b; }
+            if (dec < worstUnderDec) { worstUnderDec = dec; worstUnderBook = b; }
+          }
+        });
+        if (overCount <= 1) { bestOverBook = ''; worstOverBook = ''; }
+        if (underCount <= 1) { bestUnderBook = ''; worstUnderBook = ''; }
+
+        const cells = uniqueBooks.map(b => {
+          const d = bookData[b];
+          if (!d) return '<td><div class="prop-odds-cell"><span class="prop-odds-val" style="color:var(--text3)">—</span></div></td>';
+          let parts = [];
+          if (d.over != null) {
+            let cls = '';
+            if (b === bestOverBook) cls = 'prop-best';
+            else if (b === worstOverBook) cls = 'prop-worst';
+            parts.push(`<span class="prop-odds-val ${cls}">O ${formatAmerican(d.over)}</span>`);
+          }
+          if (d.under != null) {
+            let cls = '';
+            if (b === bestUnderBook) cls = 'prop-best';
+            else if (b === worstUnderBook) cls = 'prop-worst';
+            parts.push(`<span class="prop-odds-val ${cls}">U ${formatAmerican(d.under)}</span>`);
+          }
+          if (parts.length === 0) parts.push('<span class="prop-odds-val" style="color:var(--text3)">—</span>');
+          return `<td><div class="prop-odds-cell">${parts.join('')}</div></td>`;
+        });
+
+        const lineStr = samplePoint != null ? `Line: ${samplePoint}` : '';
+        rows += `<tr><td><span class="prop-player">${esc(player)}</span>${lineStr ? `<div class="prop-line">${lineStr}</div>` : ''}</td>${cells.join('')}</tr>`;
+      }
+    });
+
+    oddsBody.innerHTML = rows;
+    oddsSection.style.display = '';
+  }
+
+  // ── Render (standard sports) ──
+  function render() {
+    if (state.sport === 'sb_props') return;
+
+    if (!state.data || !state.data.length) {
+      oddsSection.style.display = 'none';
+      valuePanel.style.display = 'none';
+      emptyState.style.display = '';
+      return;
+    }
+
+    emptyState.style.display = 'none';
+    const market = state.market;
+    const sportLabel = SPORT_LABELS[state.sport] || state.sport;
+
+    // Collect all bookmakers across all games
+    const bookSet = new Set();
+    state.data.forEach(game => {
+      game.bookmakers.forEach(bk => bookSet.add(bk.title));
+    });
+    const books = Array.from(bookSet).sort();
+
+    if (books.length === 0) {
+      oddsSection.style.display = 'none';
+      valuePanel.style.display = 'none';
+      emptyState.style.display = '';
+      return;
+    }
+
+    // Build odds data
+    const gamesData = buildGamesData(state.data, market, books);
+
+    renderValueBets(gamesData, market);
+    renderOddsTable(gamesData, books, market, sportLabel);
+  }
+
+  function buildGamesData(data, market, books) {
+    return data.map(game => {
+      const homeTeam = game.home_team;
+      const awayTeam = game.away_team;
+      const commence = new Date(game.commence_time);
+
+      // Extract odds per bookmaker
+      const bookOdds = {};
+      game.bookmakers.forEach(bk => {
+        const mkt = bk.markets.find(m => m.key === market);
+        if (!mkt) return;
+        bookOdds[bk.title] = mkt.outcomes;
+      });
+
+      // Determine outcome labels
+      let outcomeLabels = [];
+      if (market === 'h2h') {
+        outcomeLabels = [awayTeam, homeTeam];
+        const sample = Object.values(bookOdds)[0];
+        if (sample && sample.find(o => o.name === 'Draw')) {
+          outcomeLabels.push('Draw');
+        }
+      } else if (market === 'spreads') {
+        outcomeLabels = [awayTeam, homeTeam];
+      } else if (market === 'totals') {
+        outcomeLabels = ['Over', 'Under'];
+      }
+
+      // Build per-outcome data
+      const outcomes = outcomeLabels.map(label => {
+        const byBook = {};
+        let bestOdds = -Infinity, worstOdds = Infinity;
+        let bestBook = '', worstBook = '';
+
+        books.forEach(bookName => {
+          const ocs = bookOdds[bookName];
+          if (!ocs) return;
+          const match = ocs.find(o => o.name === label);
+          if (!match) return;
+
+          const price = match.price;
+          const point = match.point;
+          byBook[bookName] = { price, point };
+
+          const decOdds = americanToDecimal(price);
+          if (decOdds > bestOdds) { bestOdds = decOdds; bestBook = bookName; }
+          if (decOdds < worstOdds) { worstOdds = decOdds; worstBook = bookName; }
+        });
+
+        return { label, byBook, bestBook, worstBook };
+      });
+
+      const consensusProbs = computeConsensus(outcomes, books);
+
+      return {
+        id: game.id,
+        homeTeam, awayTeam,
+        commence,
+        outcomes,
+        consensusProbs,
+        bookOdds
+      };
+    });
+  }
+
+  function computeConsensus(outcomes, books) {
+    const bookVigFree = {};
+
+    books.forEach(bookName => {
+      const probs = [];
+      let hasAll = true;
+      outcomes.forEach(oc => {
+        const data = oc.byBook[bookName];
+        if (!data) { hasAll = false; return; }
+        probs.push(impliedProb(data.price));
+      });
+      if (!hasAll || probs.length === 0) return;
+
+      const overround = probs.reduce((s, p) => s + p, 0);
+      const vigFree = probs.map(p => p / overround);
+      bookVigFree[bookName] = vigFree;
+    });
+
+    const bookNames = Object.keys(bookVigFree);
+    if (bookNames.length === 0) return outcomes.map(() => 0);
+
+    return outcomes.map((_, i) => {
+      const sum = bookNames.reduce((s, b) => s + bookVigFree[b][i], 0);
+      return sum / bookNames.length;
+    });
+  }
+
+  // ── Value Bets ──
+  function renderValueBets(gamesData, market) {
+    const valueBets = [];
+
+    gamesData.forEach(game => {
+      game.outcomes.forEach((oc, i) => {
+        const consensus = game.consensusProbs[i];
+        if (!consensus) return;
+
+        Object.entries(oc.byBook).forEach(([bookName, data]) => {
+          const bookImplied = impliedProb(data.price);
+          const edge = (consensus - bookImplied) * 100;
+
+          if (edge >= EDGE_THRESHOLD) {
+            const decOdds = americanToDecimal(data.price);
+            const ev = (consensus * (decOdds - 1) - (1 - consensus)) * 100;
+            valueBets.push({
+              game: `${game.awayTeam} vs ${game.homeTeam}`,
+              pick: oc.label + (data.point != null ? ` (${formatPoint(data.point)})` : ''),
+              book: bookName,
+              odds: formatAmerican(data.price),
+              impliedProb: (bookImplied * 100).toFixed(1) + '%',
+              consensus: (consensus * 100).toFixed(1) + '%',
+              edge: edge.toFixed(1) + '%',
+              ev: ev.toFixed(2),
+              edgeNum: edge,
+              evNum: ev
+            });
+          }
+        });
+      });
+    });
+
+    valueBets.sort((a, b) => b.edgeNum - a.edgeNum);
+
+    if (valueBets.length === 0) {
+      valuePanel.style.display = 'none';
+      return;
+    }
+
+    valuePanel.style.display = '';
+    valueBadge.textContent = valueBets.length;
+
+    valueBody.innerHTML = valueBets.map(vb => `
+      <tr>
+        <td>${esc(vb.game)}</td>
+        <td><strong>${esc(vb.pick)}</strong></td>
+        <td>${esc(vb.book)}</td>
+        <td><strong>${vb.odds}</strong></td>
+        <td>${vb.impliedProb}</td>
+        <td>${vb.consensus}</td>
+        <td class="${vb.edgeNum >= 5 ? 'edge-high' : 'edge-positive'}">+${vb.edge}</td>
+        <td class="${vb.evNum >= 0 ? 'edge-positive' : ''}">${vb.evNum >= 0 ? '+' : ''}$${vb.ev}</td>
+      </tr>
+    `).join('');
+  }
+
+  // ── Odds Table ──
+  function renderOddsTable(gamesData, books, market, sportLabel) {
+    const marketLabel = market === 'h2h' ? 'Moneyline' : market === 'spreads' ? 'Spreads' : 'Totals';
+    oddsTitle.textContent = `${sportLabel} — ${marketLabel}`;
+    gameCount.textContent = `${gamesData.length} game${gamesData.length !== 1 ? 's' : ''}`;
+
+    oddsHead.innerHTML = `<tr><th>Game</th>${books.map(b => `<th>${esc(b)}</th>`).join('')}</tr>`;
+
+    let rows = '';
+    gamesData.forEach(game => {
+      const timeStr = formatTime(game.commence);
+
+      const cells = books.map(bookName => {
+        const parts = game.outcomes.map(oc => {
+          const data = oc.byBook[bookName];
+          if (!data) return '<span class="odds-val" style="color:var(--text3)">—</span>';
+
+          let cls = '';
+          if (oc.bestBook === bookName) cls = 'odds-best';
+          else if (oc.worstBook === bookName) cls = 'odds-worst';
+
+          let label = formatAmerican(data.price);
+          if (data.point != null && market !== 'h2h') {
+            label = `<span class="spread-num">${formatPoint(data.point)}</span> ${formatAmerican(data.price)}`;
+          }
+
+          return `<span class="odds-val ${cls}">${label}</span>`;
+        });
+
+        return `<td><div class="odds-cell">${parts.join('')}</div></td>`;
+      });
+
+      let matchupHTML;
+      if (market === 'totals') {
+        const sample = Object.values(game.outcomes[0].byBook)[0];
+        const totalNum = sample ? sample.point : '';
+        matchupHTML = `
+          <div class="game-matchup">
+            <span class="team">${esc(game.awayTeam)} vs ${esc(game.homeTeam)}</span>
+            <span class="time">${timeStr} &middot; O/U ${totalNum}</span>
+          </div>`;
+      } else {
+        matchupHTML = `
+          <div class="game-matchup">
+            <span class="team">${esc(game.awayTeam)}</span>
+            <span class="team">${esc(game.homeTeam)}</span>
+            <span class="time">${timeStr}</span>
+          </div>`;
+      }
+
+      rows += `<tr class="game-row" data-id="${game.id}"><td>${matchupHTML}</td>${cells.join('')}</tr>`;
+
+      rows += `<tr class="detail-row" data-detail="${game.id}"><td colspan="${books.length + 1}">`;
+      rows += renderDetailContent(game, books, market);
+      rows += `</td></tr>`;
+    });
+
+    oddsBody.innerHTML = rows;
+    oddsSection.style.display = '';
+
+    oddsBody.querySelectorAll('.game-row').forEach(row => {
+      row.addEventListener('click', () => {
+        const detailRow = oddsBody.querySelector(`[data-detail="${row.dataset.id}"]`);
+        detailRow.classList.toggle('open');
+      });
+    });
+  }
+
+  function renderDetailContent(game, books, market) {
+    let html = '<div class="detail-content">';
+
+    game.outcomes.forEach((oc, i) => {
+      html += `<div class="detail-block"><h4>${esc(oc.label)}</h4><table>`;
+      html += `<tr><td style="color:var(--text3)">Consensus Prob</td><td><strong>${(game.consensusProbs[i] * 100).toFixed(1)}%</strong></td></tr>`;
+
+      const sorted = Object.entries(oc.byBook)
+        .map(([b, d]) => ({ book: b, ...d, dec: americanToDecimal(d.price) }))
+        .sort((a, b) => b.dec - a.dec);
+
+      sorted.forEach(s => {
+        const imp = (impliedProb(s.price) * 100).toFixed(1);
+        const edge = ((game.consensusProbs[i] - impliedProb(s.price)) * 100);
+        const edgeFmt = edge >= 0 ? `<span class="edge-positive">+${edge.toFixed(1)}%</span>` : `${edge.toFixed(1)}%`;
+        const pointStr = s.point != null && market !== 'h2h' ? ` (${formatPoint(s.point)})` : '';
+        html += `<tr><td>${esc(s.book)}</td><td>${formatAmerican(s.price)}${pointStr} &middot; ${imp}% &middot; ${edgeFmt}</td></tr>`;
+      });
+
+      html += '</table></div>';
+    });
+
+    html += '</div>';
+    return html;
+  }
+
+  // ── ChatGPT Advisor ──
+  function buildPropContext() {
+    if (!state.propData || !state.propData.bookmakers) return 'No prop data loaded yet.';
+    const marketLabel = PROP_MARKETS[state.propMarket] || state.propMarket;
+    const matchup = `${state.propData.away_team || '?'} vs ${state.propData.home_team || '?'}`;
+    let ctx = `Super Bowl: ${matchup}\nProp Market: ${marketLabel}\n\n`;
+
+    const isYesNo = YES_NO_MARKETS.has(state.propMarket);
+    const playerMap = {};
+    state.propData.bookmakers.forEach(bk => {
+      const mkt = bk.markets.find(m => m.key === state.propMarket);
+      if (!mkt) return;
+      mkt.outcomes.forEach(oc => {
+        const player = oc.description || oc.name;
+        if (!playerMap[player]) playerMap[player] = [];
+        if (isYesNo && oc.name === 'Yes') {
+          playerMap[player].push(`${bk.title}: ${formatAmerican(oc.price)}`);
+        } else if (!isYesNo && oc.name === 'Over') {
+          playerMap[player].push(`${bk.title}: O ${oc.point} (${formatAmerican(oc.price)})`);
+        }
+      });
+    });
+
+    Object.entries(playerMap).forEach(([player, lines]) => {
+      ctx += `${player}: ${lines.join(' | ')}\n`;
+    });
+    return ctx;
+  }
+
+  function addChatMsg(role, text) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + role;
+    div.textContent = text;
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
+  async function sendChat() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    if (!state.openaiKey) {
+      addChatMsg('system', 'Please add your OpenAI API key in Settings (gear icon) to use the AI Advisor.');
+      return;
+    }
+
+    addChatMsg('user', text);
+    chatInput.value = '';
+    chatSend.disabled = true;
+
+    state.chatHistory.push({ role: 'user', content: text });
+
+    const typingEl = document.createElement('div');
+    typingEl.className = 'chat-typing';
+    typingEl.textContent = 'Thinking...';
+    chatMessages.appendChild(typingEl);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    const propCtx = buildPropContext();
+    const systemMsg = `You are an AI sports betting advisor integrated into an odds comparison tool called Anti XGIL. You analyze prop bet odds across sportsbooks and provide educational analysis.
+
+Current data:
+${propCtx}
+
+Guidelines:
+- Compare odds across books and identify where the best value might be
+- Explain implied probabilities and potential edges
+- Be conversational and helpful
+- IMPORTANT DISCLAIMER: Always remind users this is for entertainment and educational purposes only. You are not providing financial or gambling advice. Past performance does not guarantee future results. Users should gamble responsibly.`;
+
+    const messages = [
+      { role: 'system', content: systemMsg },
+      ...state.chatHistory.slice(-10)
+    ];
+
+    try {
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${state.openaiKey}`
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: messages,
+          max_tokens: 800,
+          temperature: 0.7
+        })
+      });
+
+      typingEl.remove();
+
+      if (!resp.ok) {
+        const errBody = await resp.json().catch(() => ({}));
+        const errMsg = errBody.error?.message || `OpenAI API error: ${resp.status}`;
+        addChatMsg('system', errMsg);
+        chatSend.disabled = false;
+        return;
+      }
+
+      const result = await resp.json();
+      const reply = result.choices?.[0]?.message?.content || 'No response received.';
+      state.chatHistory.push({ role: 'assistant', content: reply });
+      addChatMsg('assistant', reply);
+    } catch (err) {
+      typingEl.remove();
+      addChatMsg('system', 'Network error: ' + err.message);
+    }
+
+    chatSend.disabled = false;
+  }
+
+  // ── Calculators ──
+  function updateConverter() {
+    const val = parseFloat($('convAmerican').value);
+    if (isNaN(val) || val === 0) {
+      $('convDecimal').value = '';
+      $('convFractional').value = '';
+      $('convProb').textContent = '—';
+      return;
+    }
+    const dec = americanToDecimal(val);
+    $('convDecimal').value = dec.toFixed(4);
+    $('convFractional').value = decimalToFractional(dec);
+    $('convProb').textContent = (impliedProb(val) * 100).toFixed(2) + '%';
+  }
+
+  function updateEV() {
+    const odds = parseFloat($('evOdds').value);
+    const prob = parseFloat($('evProb').value);
+    const el = $('evResult');
+    if (isNaN(odds) || odds === 0 || isNaN(prob)) { el.textContent = '—'; el.className = 'value'; return; }
+    const p = prob / 100;
+    const dec = americanToDecimal(odds);
+    const ev = (p * (dec - 1) - (1 - p)) * 100;
+    el.textContent = (ev >= 0 ? '+' : '') + '$' + ev.toFixed(2);
+    el.className = 'value' + (ev < 0 ? ' negative' : '');
+  }
+
+  function updateKelly() {
+    const odds = parseFloat($('kellyOdds').value);
+    const prob = parseFloat($('kellyProb').value);
+    const el = $('kellyResult');
+    if (isNaN(odds) || odds === 0 || isNaN(prob)) { el.textContent = '—'; el.className = 'value'; return; }
+    const p = prob / 100;
+    const q = 1 - p;
+    const b = americanToDecimal(odds) - 1;
+    const kelly = (b * p - q) / b;
+    if (kelly <= 0) {
+      el.textContent = 'No bet (negative edge)';
+      el.className = 'value negative';
+    } else {
+      el.textContent = (kelly * 100).toFixed(2) + '% of bankroll';
+      el.className = 'value';
+    }
+  }
+
+  // ── Utilities ──
+  function impliedProb(american) {
+    if (american < 0) return (-american) / (-american + 100);
+    return 100 / (american + 100);
+  }
+
+  function americanToDecimal(american) {
+    if (american < 0) return 1 + (100 / (-american));
+    return 1 + (american / 100);
+  }
+
+  function decimalToFractional(dec) {
+    const num = dec - 1;
+    const precision = 1000;
+    let n = Math.round(num * precision);
+    let d = precision;
+    const g = gcd(n, d);
+    n /= g; d /= g;
+    return `${n}/${d}`;
+  }
+
+  function gcd(a, b) { return b === 0 ? a : gcd(b, a % b); }
+
+  function formatAmerican(odds) {
+    return odds > 0 ? '+' + odds : '' + odds;
+  }
+
+  function formatPoint(point) {
+    if (point > 0) return '+' + point;
+    return '' + point;
+  }
+
+  function formatTime(date) {
+    const now = new Date();
+    const diffMs = date - now;
+    if (diffMs < 0) return 'Live';
+    const opts = { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' };
+    return date.toLocaleDateString('en-US', opts);
+  }
+
+  function esc(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  function showLoading(show) {
+    loadingEl.classList.toggle('active', show);
+    if (show) {
+      oddsSection.style.display = 'none';
+      valuePanel.style.display = 'none';
+      emptyState.style.display = 'none';
+    }
+  }
+
+  function showError(msg) {
+    if (!msg) { errorDisplay.style.display = 'none'; return; }
+    errorDisplay.textContent = msg;
+    errorDisplay.style.display = '';
+  }
+
+  function updateQuota() {
+    const r = state.remaining;
+    quotaText.textContent = `API Requests Remaining: ${r}`;
+    quotaDot.className = 'quota-dot' + (r < 50 ? ' danger' : r < 200 ? ' warn' : '');
+  }
+
+  // ── Start ──
+  init();
+})();
+</script>
+</body>
+</html>
